@@ -86,12 +86,12 @@ app.post("/api/register", async (req, res) => {
         // Validate username and password with the helper functions. 
 
         if (!username || !password) {
-            return res.status(401).json({ message: "Cannot leave field empty" });
+            return res.status(400).json({ message: "Cannot leave field empty" });
         }
 
         if (isValidUsername(username) && isValidPassword(password)) {
         } else {
-            return res.status(401).json({ message: "Wrong username or password" });
+            return res.status(400).json({ message: "Wrong username or password" });
         }
 
         // TODO 2: 
@@ -120,13 +120,13 @@ app.post("/api/login", async (req, res) => {
         // TODO 4: 
         // Validate missing fields. 
         if (!username || !password) {
-            return  res.status(400).json({ message: "Empty fields not allowed" });
+            return res.status(400).json({ message: "Empty fields not allowed" });
         }
 
         // TODO 5: 
         // Find the user with User.findOne({ username }). 
         // If no user is found, return status 401. 
-        const user = await User.findOne({username});
+        const user = await User.findOne({ username });
         if (!user) {
             return res.status(401).json({ message: "User not found" });
         }
@@ -172,7 +172,7 @@ app.get("/api/watchlist", requireLogin, async (req, res) => {
         // TODO 7: 
         // Use WatchlistItem.find({ username: req.session.username }) 
         // and sort by newest first with .sort({ createdAt: -1 }). 
-        const watchlist = await  WatchlistItem.find({ username: req.session.username }).sort({ createdAt: -1 });
+        const watchlist = await WatchlistItem.find({ username: req.session.username }).sort({ createdAt: -1 });
         res.json(watchlist);
     } catch (error) {
         res.status(500).json({ message: "Server error while reading watchlist." });
@@ -186,14 +186,29 @@ app.post("/api/watchlist", requireLogin, async (req, res) => {
 
         // TODO 8: 
         // Validate that movie.imdbID and movie.Title exist. 
+        if (!movie.imdbID || !movie.Title) {
+            return res.status(400).json({ message: "imdbID and Title are required." });
+        }
 
         // TODO 9: 
         // Check for a duplicate with 
         // WatchlistItem.findOne({ username, imdbID: movie.imdbID }). 
         // If it already exists, return status 400. 
+        const existing = await WatchlistItem.findOne({ username, imdbID: movie.imdbID });
+        if (existing) {
+            return res.status(400).json({ message: "Movie already in watchlist." });
+        }
 
         // TODO 10: 
         // Create the new watchlist item with WatchlistItem.create(...). 
+        await WatchlistItem.create({
+            username,
+            imdbID: movie.imdbID,
+            Title: movie.Title,
+            Year: movie.Year,
+            Poster: movie.Poster,
+            Type: movie.Type,
+        });
 
         res.status(201).json({ message: "Movie added to watchlist." });
     } catch (error) {
@@ -209,6 +224,7 @@ app.delete("/api/watchlist/:imdbID", requireLogin, async (req, res) => {
         // TODO 11: 
         // Remove the item with 
         // WatchlistItem.findOneAndDelete({ username, imdbID }). 
+        await WatchlistItem.findOneAndDelete({ username, imdbID });
 
         res.json({ message: "Movie removed from watchlist." });
     } catch (error) {
@@ -223,6 +239,12 @@ app.delete("/api/watchlist/:imdbID", requireLogin, async (req, res) => {
 app.get("/api/report/recent", requireLogin, async (req, res) => {
     // TODO 12: 
     // All saved movies for the logged-in user, newest first. Use req.session.username to provide logged in user
+    try {
+        const movies = await WatchlistItem.find({ username: req.session.username }).sort({ createdAt: -1 });
+        res.json(movies);
+    } catch (error) {
+        res.status(500).json({ message: "Server error while reading recent movies." });
+    }
 
 });
 
@@ -239,18 +261,19 @@ app.get("/api/report/search", requireLogin, async (req, res) => {
 
 app.get("/api/report/year/:year", requireLogin, async (req, res) => {
 
-    const movies = await WatchlistItem.find({
-        username: req.session.username,
-        Year: req.params.year
-    }).sort({ Title: 1 });
-
+    const movies = await WatchlistItem.find({ username: req.session.username, Year: req.params.year}).sort({ Title: 1 });
     res.json(movies);
 });
 
 app.get("/api/report/count", requireLogin, async (req, res) => {
     // TODO 13: 
     // Number of saved movies for the logged-in user. Use req.session.username to provide logged in user. Use countDocuments() to calculate this. 
-
+    try {
+        const count = await WatchlistItem.countDocuments({ username: req.session.username });
+        res.json({ count });
+    } catch (error) {
+        res.status(500).json({ message: "Server error while counting movies." });
+    }
 });
 
 // ==========================================

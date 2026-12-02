@@ -25,14 +25,14 @@ const watchlistItemSchema = new mongoose.Schema(
       type: String,
       default: ""
     },
-    Type: {
-      type: String,
-      default: "movie"
-    },
     Poster: {
       type: String,
       default: ""
-    }
+    },
+    Type: {
+      type: String,
+      default: "movie"
+    }  
   },
   { timestamps: true }
 );
